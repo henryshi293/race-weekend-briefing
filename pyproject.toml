@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "An AI agent that writes sourced race-weekend briefings for motorsport fans"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["google-genai>=3.12"]
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]
