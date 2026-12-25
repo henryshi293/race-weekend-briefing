@@ -1,7 +1,9 @@
-# Race data is licensed CC BY-NC-SA and is downloaded, never committed
+# Race data is downloaded by briefing/data.py, never committed
 data/
 .env
 __pycache__/
 *.pyc
 .venv/
 .idea/
+.pytest_cache/
+.ruff_cache/
