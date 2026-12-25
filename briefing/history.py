@@ -14,6 +14,7 @@ Two rules keep the facts honest:
   reads F1DB's precomputed career totals, which always include the latest race.
 """
 
+import json
 import sqlite3
 from collections import Counter
 from dataclasses import dataclass, field
@@ -22,6 +23,8 @@ from pathlib import Path
 from typing import Any
 
 from briefing.data import DB_PATH, VERSION
+
+STORIES = Path(__file__).with_name("stories.json")
 
 # Entries that never took the start.
 NOT_STARTED = ("DNQ", "DNPQ", "DNS", "DNP", "EX")
@@ -126,9 +129,24 @@ class RaceHistory:
         """Seasons in which the drivers' title was decided at a circuit."""
         races = [r for r in self._races(circuit, None) if r["drivers_championship_decider"]]
         value = [race["year"] for race in races]
-        years = _join([str(year) for year in value]) if value else "no season"
-        text = f"The drivers' title was decided at {self._place(circuit, None)} in {years}."
+        place = self._place(circuit, None)
+        text = f"The drivers' title has never been decided at {place}."
+        if value:
+            years = _join([str(year) for year in value])
+            text = f"The drivers' title was decided at {place} in {years}."
         return self._fact("titles_decided", (circuit,), text, value, races)
+
+    def stories(self, circuit: str) -> Fact:
+        """Famous moments at a circuit, from the hand-picked list in stories.json."""
+        name = self._name("circuit", circuit, "full_name")
+        found = [
+            story
+            for story in json.loads(STORIES.read_text(encoding="utf-8"))
+            if story["circuit"] == circuit and story["date"] < self.before
+        ]
+        text = " ".join(story["text"] for story in found) or f"No stories are listed for {name}."
+        sources = tuple(story["source"] for story in found)
+        return Fact(self._id("stories", (circuit,)), text, [s["title"] for s in found], sources)
 
     # Lookups about one race
 
@@ -191,17 +209,31 @@ class RaceHistory:
         races = [clinched[year] for year in value]
         return self._fact("championships", (driver,), text, value, races)
 
-    def recent_form(self, driver: str, races: int = 5) -> Fact:
-        """A driver's latest results, newest first."""
-        entries = self._entries("driver", driver, None, None)
-        rows = [row for row in entries if _started(row)][-races:][::-1]
+    def recent_form(
+        self, *, driver: str | None = None, constructor: str | None = None, races: int = 5
+    ) -> Fact:
+        """The latest results of a driver or a constructor, newest first."""
+        if (driver is None) == (constructor is None):
+            raise ValueError("Give either a driver or a constructor, not both")
+        kind, key = ("driver", driver) if driver else ("constructor", constructor)
+        by_race: dict[int, list[sqlite3.Row]] = {}
+        for row in self._entries(kind, key, None, None):
+            if _started(row):
+                by_race.setdefault(row["id"], []).append(row)
+        latest = list(by_race.values())[-races:][::-1]
         value = [
-            {"year": r["year"], "race": r["grand_prix_name"], "result": r["position_text"]}
-            for r in rows
+            {
+                "year": rows[0]["year"],
+                "race": rows[0]["grand_prix_name"],
+                "results": [row["position_text"] for row in rows],
+            }
+            for rows in latest
         ]
-        listed = ", ".join(f"{v['result']} ({v['race']} {v['year']})" for v in value)
-        text = f"{self._name('driver', driver)}'s latest results, newest first: {listed or 'none'}."
-        return self._fact("recent_form", (driver, str(races)), text, value, rows)
+        listed = ", ".join(f"{_join(v['results'])} ({v['race']} {v['year']})" for v in value)
+        name = self._name(kind, key)
+        text = f"Latest results for {name}, newest first: {listed or 'none'}."
+        rows = [rows[0] for rows in latest]
+        return self._fact(f"recent_form_{kind}", (key, str(races)), text, value, rows)
 
     def next_milestones(self, driver: str) -> Fact:
         """How far a driver is from the next round number of wins, podiums, poles and starts."""
@@ -222,29 +254,32 @@ class RaceHistory:
         text = f"{self._name('driver', driver)} needs: {listed}."
         return Fact(self._id("next_milestones", (driver,)), text, value, record.sources)
 
-    def standings(self) -> Fact:
-        """The drivers' championship after the latest race before the cut-off date."""
+    def standings(self, by: str = "driver") -> Fact:
+        """The "driver" or "constructor" championship after the latest race."""
+        if by not in ("driver", "constructor"):
+            raise ValueError("by must be 'driver' or 'constructor'")
         race = self._db.execute(
-            """SELECT r.*, g.full_name AS grand_prix_name FROM race r
+            f"""SELECT r.*, g.full_name AS grand_prix_name FROM race r
                JOIN grand_prix g ON g.id = r.grand_prix_id
-               WHERE r.date < ? AND r.id IN (SELECT race_id FROM race_driver_standing)
+               WHERE r.date < ? AND r.id IN (SELECT race_id FROM race_{by}_standing)
                ORDER BY r.date DESC LIMIT 1""",
             (self.before,),
         ).fetchone()
         if race is None:
-            return self._fact("standings", (), "No standings exist yet.", [], [])
+            return self._fact("standings", (by,), "No standings exist yet.", [], [])
         value = [
             dict(row)
             for row in self._db.execute(
-                """SELECT s.position_number AS position, d.name AS driver, s.points
-                   FROM race_driver_standing s JOIN driver d ON d.id = s.driver_id
+                f"""SELECT s.position_number AS position, d.name AS {by}, s.points
+                   FROM race_{by}_standing s JOIN {by} d ON d.id = s.{by}_id
                    WHERE s.race_id = ? ORDER BY s.position_display_order""",
                 (race["id"],),
             )
         ]
-        listed = ", ".join(f"{row['driver']} {row['points']:g}" for row in value[:3])
-        text = f"Top three after the {race['year']} {race['grand_prix_name']}: {listed}."
-        return self._fact("standings", (), text, value, [race])
+        listed = ", ".join(f"{row[by]} {row['points']:g}" for row in value[:3])
+        after = f"{race['year']} {race['grand_prix_name']}"
+        text = f"Top three {by}s in the championship after the {after}: {listed}."
+        return self._fact("standings", (by,), text, value, [race])
 
     # Shared helpers
 

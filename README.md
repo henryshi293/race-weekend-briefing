@@ -1,6 +1,6 @@
 # Race Weekend Briefing
 
-**Status: work in progress.** The race history lookups work and are tested. The AI agent, the news and the fan page are not built yet.
+**Status: work in progress.** The race history lookups work and are tested. The briefing agent is built, but its accuracy has not been measured. The news and the fan page are not built yet.
 
 An AI agent that writes a briefing for each race weekend, for the driver or team a fan follows and for how well they know the sport: new, casual or die-hard.
 
@@ -16,7 +16,7 @@ The language model looks facts up in a sourced database instead of relying on me
 
 ## Try the race history
 
-Python 3.11 or newer, with no other packages:
+Python 3.11 or newer, with no other packages needed for this part:
 
 ```
 python -m briefing.data    # downloads the race database, about 16 MB
@@ -37,11 +37,24 @@ Two rules shape the lookups in [`briefing/history.py`](briefing/history.py):
 - **A race's name and its circuit are separate.** The 2026 Bahrain Grand Prix was run in Malaysia, so it never counts towards the Bahrain circuit's records.
 - **`before` hides everything on or after a date.** A briefing for a past race can only use what was known then.
 
+## Write a briefing
+
+This needs an [OpenAI API key](https://platform.openai.com/api-keys) in `OPENAI_API_KEY`. API use is billed separately from a ChatGPT subscription. To use another provider, replace [`openai_model.py`](briefing/openai_model.py).
+
+```
+pip install openai
+python -m briefing 2025 bahrain --driver charles-leclerc --level new
+```
+
+- **Levels:** `new`, `casual` and `die-hard` each allow different lookups, set in [`levels.py`](briefing/levels.py).
+- **Checker:** a sentence is left out if it has a name, a number or a claim such as "first" that its cited facts don't contain. It can't catch a sentence that uses the right names and numbers in a misleading way.
+- **Famous moments** come from a short list in [`stories.json`](briefing/stories.json), based on the Wikipedia pages it links to ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)).
+
 ## Tests
 
 ```
 pip install pytest
-pytest
+pytest    # no API key needed
 ```
 
 - [20 questions](tests/questions.json) have answers read from Wikipedia, which is linked beside each one, and not from the database.
@@ -49,7 +62,7 @@ pytest
 
 ## Planned stack
 
-Python, Gemini, PyTorch (headline tagging) and Streamlit.
+Python, the OpenAI API, PyTorch (headline tagging) and Streamlit.
 
 ## Data
 

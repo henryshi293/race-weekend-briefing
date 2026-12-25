@@ -82,3 +82,17 @@ def test_unknown_or_ambiguous_places_are_refused(history):
 def test_milestones_count_up_to_the_next_round_number():
     fact = RaceHistory(before=date(2026, 9, 7)).next_milestones("charles-leclerc")
     assert "1 more for 10 wins" in fact.text
+
+
+def test_form_and_standings_work_for_teams_too():
+    history = RaceHistory(before=BAHRAIN_2026)
+    form = history.recent_form(constructor="ferrari")
+    assert len(form.value) == 5
+    assert all(len(race["results"]) <= 2 for race in form.value)
+    assert history.standings("constructor").value[0]["constructor"] == "Mercedes"
+
+
+def test_stories_belong_to_a_circuit_and_respect_the_cutoff():
+    assert "Grosjean" in RaceHistory().stories("bahrain").text
+    assert "Grosjean" not in RaceHistory(before=date(2020, 11, 29)).stories("bahrain").text
+    assert RaceHistory().stories("sepang").value == []
