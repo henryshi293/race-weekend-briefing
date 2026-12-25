@@ -20,7 +20,7 @@ Python, Gemini, PyTorch (headline tagging) and Streamlit. Race data comes from [
 
 ## Related
 
-[F1 Pit Wall Strategist](https://github.com/henryshi293/F1_Pit_Wall_Strategist): my finished tyre strategy project.
+[Pit Wall Strategist](https://github.com/henryshi293/F1_Pit_Wall_Strategist): my finished tyre strategy project.
 
 ## Notice
 
