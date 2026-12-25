@@ -28,7 +28,7 @@ from briefing.history import RaceHistory
 
 history = RaceHistory(before=date(2026, 10, 5))
 fact = history.race_result(2026, "bahrain")
-fact.text     # "The 2026 Bahrain Grand Prix, run at Sepang International Circuit, was won by ..."
+fact.text  # "The 2026 Bahrain Grand Prix, run at Sepang International Circuit, was won by ..."
 fact.sources  # a link to that race's data file
 ```
 
