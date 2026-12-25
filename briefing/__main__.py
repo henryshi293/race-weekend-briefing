@@ -4,8 +4,8 @@ import argparse
 import sys
 
 from briefing.agent import write_briefing
-from briefing.gemini import DEFAULT_MODEL, GeminiModel
 from briefing.levels import LEVELS
+from briefing.openai_model import DEFAULT_MODEL, OpenAIModel
 from briefing.weekend import Weekend
 
 
@@ -21,7 +21,7 @@ def main() -> None:
     args = parser.parse_args()
 
     briefing = write_briefing(
-        GeminiModel(args.model),
+        OpenAIModel(args.model),
         Weekend.find(args.year, args.grand_prix),
         args.level,
         driver=args.driver,

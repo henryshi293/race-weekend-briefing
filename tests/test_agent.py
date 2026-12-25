@@ -1,4 +1,4 @@
-"""The agent's own logic, driven by a scripted stand-in and not by Gemini."""
+"""The agent's own logic, driven by a scripted stand-in and not by a real model."""
 
 import pytest
 

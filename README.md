@@ -39,10 +39,10 @@ Two rules shape the lookups in [`briefing/history.py`](briefing/history.py):
 
 ## Write a briefing
 
-This needs a [Gemini API key](https://aistudio.google.com/apikey) in `GEMINI_API_KEY`.
+This needs an [OpenAI API key](https://platform.openai.com/api-keys) in `OPENAI_API_KEY`. API use is billed separately from a ChatGPT subscription. To use another provider, replace [`openai_model.py`](briefing/openai_model.py).
 
 ```
-pip install google-genai
+pip install openai
 python -m briefing 2025 bahrain --driver charles-leclerc --level new
 ```
 
@@ -54,7 +54,7 @@ python -m briefing 2025 bahrain --driver charles-leclerc --level new
 
 ```
 pip install pytest
-pytest    # no Gemini key needed
+pytest    # no API key needed
 ```
 
 - [20 questions](tests/questions.json) have answers read from Wikipedia, which is linked beside each one, and not from the database.
@@ -62,7 +62,7 @@ pytest    # no Gemini key needed
 
 ## Planned stack
 
-Python, Gemini, PyTorch (headline tagging) and Streamlit.
+Python, the OpenAI API, PyTorch (headline tagging) and Streamlit.
 
 ## Data
 
